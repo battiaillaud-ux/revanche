@@ -141,3 +141,5 @@ body[data-phase=film] #film{display:flex}#film{z-index:3;user-select:none;-webki
 .manch{flex:none;text-align:right}.manch b{display:block;font:400 25px/1.05 "AvenirNextCondensed-Bold","Avenir Next Condensed",sans-serif;font-synthesis:none;white-space:nowrap}
 .etat{display:flex;align-items:center;gap:14px;margin:2px 0 14px}#duo header{justify-content:flex-start;gap:4px}#duo header h1{padding-bottom:2px}
 #page .cal i{background-color:rgba(255,255,255,.09)}
+
+.etapes{padding-left:22px;margin:12px 0 18px;line-height:1.4}.etapes li{margin:9px 0}
