@@ -11,7 +11,7 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 let db, reel = null;   // reel : tes vraies données, mises de côté pendant l'exemple
 function garder() { if (reel) return; try { localStorage.setItem(CLE, JSON.stringify(db)); } catch { feuille('<h2>Mémoire pleine</h2><p>Cette série n’a pas pu être enregistrée. Exporte tes données depuis les réglages.</p>'); } }
 try { db = JSON.parse(localStorage.getItem(CLE)); } catch { localStorage.setItem(CLE + '-illisible', localStorage.getItem(CLE)); }
-const neuf = !db?.v; db = { ...baseNeuve(), ...(neuf ? {} : db) }; db.duo = migrerDuo(db.duo); if (neuf) garder();
+const neuf = !db?.v; db = { ...baseNeuve(), ...(neuf ? {} : db) }; db.duo = migrerDuo(db.duo); reparerSauts(db); if (neuf) garder();
 navigator.storage?.persist?.();
 const salleNom = id => db.salles.find(s => s.id === id)?.nom ?? 'Salle';
 const E = () => db.encours, X = () => E().exos[E().i];
@@ -26,14 +26,19 @@ const allumer = (o, f) => (...a) => { onglet = o; f(...a); };
 const teinte = k => { k = couleur(k); const r = document.documentElement.style; r.setProperty('--p', CIEL[k].p); r.setProperty('--nuit', CIEL[k].c[0]); };
 // ---------- menu
 let plan, jour = 0, cle;
+function rangerOubliee() {
+  const s = E(); if (reel || !oubliee(s, Date.now())) return null; const net = seanceNette(s), faite = net.exos.some(e => e.series.length);
+  if (faite) { db.seances.push(net); db.pasAujourdhui = null; } db.encours = null; garder(); if (faite) publier(); return faite ? net : null;
+}
+function planDuMoment() { const s = E(), p = planning(s ? { ...db, seances: [...db.seances, s] } : db, Date.now()); if (s && p[0].fait) p[0].fait = false; return p; }
 function menu(garde) {
-  clearTimeout(minuteurChoc); veille(false); plan = planning(db, Date.now()); if (!garde) { jour = 0; cle = plan[0].cle; }
-  const enc = E(); if (enc) cle = enc.cle; phase('menu'); teinte(cleTeinte()); const p = plan[jour], pris = p.cle === cle, L = liste();
+  clearTimeout(minuteurChoc); veille(false); const rangee = rangerOubliee(); plan = planDuMoment(); if (!garde) { jour = 0; cle = plan[0].cle; }
+  const enc = E(); if (enc && jour === 0) cle = enc.cle; phase('menu'); teinte(cleTeinte()); const p = plan[jour], pris = p.cle === cle, L = liste();
   $('#date').textContent = dateLongue(dateDe(p.jour)); $('#salle').textContent = salleNom(db.salle);
   $('.jours').innerHTML = plan.map((d, k) => { const t = dateDe(d.jour); return `<button data-a="jour" data-v="${k}" class="${k === jour ? 'on' : ''}" style="--c:${d.cle === 'repos' ? 'transparent' : CIEL[teinteDe(d.cle)].p}" aria-label="${dateLongue(t)} : ${esc(nomS(d.cle))}">${t.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}<b>${t.getDate()}</b><i></i></button>`; }).join('');
   $('.liste').classList.toggle('dense', L.length > 4); $('.liste').innerHTML = (cle === 'repos' ? ['repos', ...L] : L).map(k => `<button data-a="seance" data-v="${k}" class="${k === cle ? 'on' : ''}"><span class="nom" style="--l:${Math.max(9, nomS(k).length)}">${esc(nomS(k))}</span></button>`).join('');
   let l1, l2 = '', b = 'C’est parti';
-  if (enc) { l1 = `${esc(nomDe(enc))} en cours`; l2 = `${enc.exos.reduce((n, e) => n + e.series.length, 0)} séries notées, tout est gardé.`.replace(/^1 séries notées/, '1 série notée'); b = 'Reprendre'; }
+  if (enc && jour === 0) { l1 = `${esc(nomDe(enc))} en cours`; l2 = `${enc.exos.reduce((n, e) => n + e.series.length, 0)} séries notées, tout est gardé.`.replace(/^1 séries notées/, '1 série notée'); b = 'Reprendre'; }
   else if (cle === 'repos') { l1 = p.decale ? 'Tout est décalé d’un jour.' : 'Repos prévu.'; l2 = p.decale ? 'Rien n’est perdu.' : 'Le muscle pousse, toi tu glandes.'; b = 'Voir la prochaine séance'; }
   else if (pris && p.fait) { l1 = 'C’est fait pour aujourd’hui.'; l2 = 'Va manger.'; b = 'Voir la prochaine séance'; }
   else if (!exosA(db, cle)?.length) { l1 = 'Séance vide pour l’instant.'; l2 = 'Ajoute tes exercices, puis c’est parti.'; b = 'Choisir les exercices'; }
@@ -41,11 +46,13 @@ function menu(garde) {
     l1 = `${db.programme[cle].salles?.[db.salle] ? `Version ${esc(salleNom(db.salle))} : ` : ''}${ex.length} exercice${ex.length > 1 ? 's' : ''}, environ ${minutes(ex)} min`; const al = jour === 0 ? alerte(db, cle, Date.now()) : '';
     l2 = al || (enRetour(db, Date.now()) ? 'Content de te revoir. On reprend un peu plus bas.' : c ? `Défi : ${c[0].reps + 1} reps, ${ex[0].nom.toLowerCase()}` : `Première fois ici : tu poses tes marques.`);
     if (jour > 0 && pris) b = 'La faire maintenant'; }
+  if (enc && jour > 0) b = `Reprendre ${nomDe(enc)}`;
   const dus = db.seances.length - db.sauvegarde.n; if (!enc && jour === 0 && dus >= 5) l2 += ` <button data-a="exporter" style="text-decoration:underline;min-height:32px">${dus} séances à sauvegarder</button>`;
   const fn = !enc && jour === 0 && filmNeuf(); if (fn) l2 = `<button data-a="film" data-v="${fn}" style="text-decoration:underline;min-height:44px;text-align:left">Ton mois ${duMois(fn)} est prêt. Regarde.</button>`;
   $('#info').firstElementChild.innerHTML = `${l1}<br><span class="doux">${l2}</span>`; $('#go').textContent = b;
   const faite = !enc && jour === 0 && pris && p.fait && derniereSeance(db)?.s; const dc = $('#decaler'); dc.dataset.v = faite ? faite.id : ''; dc.dataset.a = enc ? 'finirmenu' : faite ? 'changerjour' : 'decaler'; dc.textContent = enc ? 'Terminer' : faite ? 'Changer le jour' : 'Décaler'; dc.style.display = enc || faite || (jour === 0 && pris && cle !== 'repos' && !p.fait) ? '' : 'none'; badge();
   $('.liste .on')?.scrollIntoView({ block: 'nearest' }); const te = cleTeinte(); viser(scene(te, { h: H < 700 ? .38 : .41, y: { jambes: .1, pecs: .55, dos: .3, epaules: .8, or: .45, rubis: .2, repos: -.45 }[te] }));
+  if (rangee) feuille(`<h2>Séance rangée</h2><p>Tu avais laissé ${esc(nomDe(rangee))} ouverte (${dateLongue(rangee.debut).toLowerCase()}). Elle est dans ton historique, et ton planning avance.</p><button class="principal" data-a="fermer">Ok</button>`);
 }
 function prochaine() { const k = plan.findIndex((d, i) => i > jour && d.cle !== 'repos' && !d.fait); if (k > 0) { jour = k; cle = plan[k].cle; } menu(true); }
 const badge = () => { $('#match').classList.toggle('neuf', !!(signeNeuf() || potesEnSeance().length)); };
@@ -63,9 +70,11 @@ function preparer() {
 function demanderCharge() {
   const s = E(), e = X(), a = chargeAilleurs(db, e, s.salle), noms = e.type === 'duo' ? e.noms : [''];
   feuille(`<h2>${esc(e.nom)}</h2><p>Première fois à ${esc(salleNom(s.salle))}. Tu pars à combien ?${a && a.salle !== s.salle ? `<br><span class="doux">Repère : ${a.kg.slice(0, noms.length).map(kgs).join(' + ')} à ${esc(salleNom(a.salle))}</span>` : ''}</p>` +
-    noms.map((n, k) => `<div class="rang"><span>${esc(n || 'Charge')}</span>${pas('ch' + k, a?.kg[k] ?? 20, e.pas)}</div>`).join('') + `<button class="principal" data-a="depart">C’est réglé</button>`);
+    noms.map((n, k) => champKg('ch' + k, esc(n || 'Charge'), a?.kg[k] ?? 20, e.pas)).join('') + aideKg + `<button class="principal" data-a="depart">C’est réglé</button>`);
 }
 const pas = (id, v, p, min = 0) => `<div class="pas"><button data-a="pas" data-v="${id}" data-p="${-p}" data-min="${min}" aria-label="Moins">−</button><input id="${id}" inputmode="decimal" value="${nb(v)}"><button data-a="pas" data-v="${id}" data-p="${p}" data-min="${min}" aria-label="Plus">+</button></div>`;
+// Une charge : on tape le chiffre qu'on veut, ou on ajuste.
+const champKg = (id, nom, v, p) => `<div class="rang"><span>${nom}</span>${pas(id, v, p)}</div><div class="puces sauts">${[-10, -5, -1, 1, 5, 10].map(n => `<button data-a="pas" data-v="${id}" data-p="${n}" data-min="0">${signe(n)}</button>`).join('')}</div>`, aideKg = '<p class="doux petit">Touche le chiffre pour taper la charge que tu veux.</p>';
 const lire = id => { const v = parseFloat($('#' + id).value.replace(',', '.')); return isFinite(v) && v >= 0 ? v : null; };
 const HZ = () => H < 700 ? .41 : .43, RS = () => Math.min(.285, H * .135 / W);
 function texte(t, px, anim) { const s = $('#nb span'); s.textContent = t; $('#nb').style.setProperty('--t', px + 'px'); if (anim) { s.classList.remove('saut', 'claque'); void s.offsetWidth; s.classList.add(anim); } }
@@ -128,7 +137,7 @@ let audio, verrou;
 function reveilAudio() { if (!db.son) return; try { audio ??= new (window.AudioContext || webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); } catch {} }
 function sonner() { if (!db.son || audio?.state !== 'running') return; [0, .18, .36].forEach((d, i) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + d; o.frequency.value = i === 2 ? 1175 : 784; g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .17); }); }
 async function veille(oui) { try { if (oui && !verrou && navigator.wakeLock && !document.hidden) { verrou = true; verrou = await navigator.wakeLock.request('screen'); verrou.addEventListener('release', () => verrou = null); } else if (!oui && verrou?.release) { verrou.release(); verrou = null; } } catch { verrou = null; } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; const p = document.body.dataset.phase; if (['serie', 'repos', 'choc'].includes(p)) veille(true); if (p === 'menu') { menu(); publier(); } if (p !== 'menu') synchro(); tic(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!reel && oubliee(E(), Date.now())) { fermer(); menu(); } const p = document.body.dataset.phase; if (['serie', 'repos', 'choc'].includes(p)) veille(true); if (p === 'menu') { menu(); publier(); } if (p !== 'menu') synchro(); tic(); });
 // ---------- minuteur d'Apple, lancé par un raccourci nommé « Revanche » qui reçoit des secondes
 const lienChrono = sec => `shortcuts://run-shortcut?name=Revanche&input=text&text=${sec}`;
 function aideChrono() { feuille(`<h2>Chrono iPhone</h2><p class="doux">Le minuteur d’Apple reste visible et sonne même sur Snap ou écran verrouillé. À préparer une seule fois :</p><ol class="etapes"><li>Ouvre l’appli Raccourcis d’Apple et touche +.</li><li>Nomme le raccourci exactement <b>Revanche</b>.</li><li>Cherche « nombres » et ajoute l’action qui obtient les nombres de l’entrée. Comme source, choisis <b>Entrée de raccourci</b>.</li><li>Cherche « minuteur » et ajoute l’action qui en démarre un. Comme durée, mets la variable <b>Nombres</b>, en <b>secondes</b>.</li><li>Reviens ici et teste.</li></ol><button class="principal" data-a="teltest">Tester 10 secondes</button>`); }
@@ -152,7 +161,7 @@ let edit;
 function editer(ou, i, j) {
   const s = ou === 'enc' ? E() : db.seances.find(q => q.id === ou), e = s.exos[+i], x = e.series[+j]; edit = { ou, s, e, j: +j, rir: x.rir, propre: x.propre }; const noms = etiquettes(e, +j);
   feuille(`<h2>${esc(e.nom)}, série ${+j + 1}</h2>` + x.parts.map((p, k) => `<div class="rang"><span>${noms[k] || 'Reps'}</span>${pas('er' + k, p.reps, 1)}</div>`).join('') +
-    (e.type === 'duo' ? x.parts : x.parts.slice(0, 1)).map((p, k) => `<div class="rang"><span>${e.type === 'duo' ? 'Charge ' + noms[k].toLowerCase() : 'Charge'}</span>${pas('ek' + k, p.kg, e.pas)}</div>`).join('') +
+    (e.type === 'duo' ? x.parts : x.parts.slice(0, 1)).map((p, k) => champKg('ek' + k, e.type === 'duo' ? 'Charge ' + esc(noms[k].toLowerCase()) : 'Charge', p.kg, e.pas)).join('') +
     `<div class="rang"><span>En réserve</span><div class="rir">${[0, 1, 2, 3].map(n => `<button data-a="erir" data-v="${n}" class="${n === x.rir ? 'on' : ''}">${n === 3 ? '3+' : n}</button>`).join('')}</div></div><div class="rang"><span>Reps propres</span><button class="inter" data-a="epropre" aria-pressed="${x.propre}" aria-label="Reps propres"></button></div>
     <button class="principal" data-a="eok">Enregistrer</button><button class="ligne" data-a="esup" style="border:0;justify-content:center">Supprimer cette série</button>`);
 }
@@ -166,7 +175,7 @@ const preparerDoux = () => { E().brouillon ??= brouillon(db, E()); garder(); jeu
 // ---------- fin de séance
 function cloturer() {
   const s = E(); if (!s.exos.some(e => e.series.length)) { db.encours = null; garder(); return menu(); }
-  const { i, repos, brouillon, termine, ...net } = s; net.fin = Math.max(...s.exos.flatMap(e => e.series.map(x => x.t))); net.exos = s.exos.map(({ propose, charges, monte, ...e }) => e);
+  const net = seanceNette(s);
   db.seances.push(net); db.encours = null; db.pasAujourdhui = null; garder(); publier(); victoire(net);
 }
 function faits(s) { const b = bilanSeance(s), r = records(db, s), l = [];
@@ -204,7 +213,7 @@ function cyclePage() { const C = db.cycle; page('Mes séances', ongletsSalles() 
   '<h2>Ordre</h2><p class="doux">Ça tourne en boucle. Si tu rates un jour, tout glisse.</p>' + C.map((k, i) => `<div class="ligne"><span>Jour ${i + 1}<small>${esc(nomS(k))}</small></span><span class="pas"><button data-a="jourmonter" data-v="${i}" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button data-a="jourchanger" data-v="${i}" aria-label="Changer" class="mot">Changer</button></span></div>`).join('') + (C.length < 14 ? choix('jourajouter', 'Ajouter un jour') : ''), 'reglages'); }
 function programme(k) { const p = db.programme[k]; if (!p) return cyclePage(); const l = exosVue(k), ici = esc(salleNom(vueS())), a = aVersion(k); page(esc(p.nom), ongletsSalles(k) + (db.salles.length < 2 ? '' : `<p class="doux">${a ? `Séance propre à ${ici}. Tes autres salles ne changent pas.` : `Séance commune. Ce que tu changes vaut pour toutes les salles sans version à part.`}</p>` + (a ? choix('versionfin', 'Revenir à la séance commune', k) : choix('version', `Faire une séance différente à ${ici}`, k))) + choix('identite', 'Nom et couleur', k) + '<h2>Exercices</h2>' + (l.length ? '' : '<p class="doux">Aucun pour l’instant.</p>') + l.map((e, i) => choix('exo', esc(e.nom), `${k}|${i}`, `${e.nb} x ${e.min === e.max ? e.min : e.min + '-' + e.max}, ${txtRecup(e)}`)).join('') + choix('nouvelexo', 'Ajouter un exercice', k) + (liste().length > 1 ? choix('supseance', 'Supprimer cette séance', k, 'Ton historique reste') : ''), 'cycle'); }
 let pe;
-function exoFeuille(k, i) { const e = exosVue(k)[i]; pe = { k, i, muscles: [...e.muscles] }; feuille(`<h2>${esc(e.nom)}</h2><input class="champ" id="pnom" value="${esc(e.nom)}" aria-label="Nom" maxlength="40">` + [['pnb', 'Séries', e.nb, 1, 1], ['pmin', 'Reps minimum', e.min, 1, 1], ['pmax', 'Reps maximum', e.max, 1, 1], ['ppas', 'Saut de charge (kg)', e.pas, .5, .5]].map(([id, t, v, p, m]) => `<div class="rang"><span>${t}</span>${pas(id, v, p, m)}</div>`).join('') +
+function exoFeuille(k, i) { const e = exosVue(k)[i]; pe = { k, i, muscles: [...e.muscles] }; feuille(`<h2>${esc(e.nom)}</h2><input class="champ" id="pnom" value="${esc(e.nom)}" aria-label="Nom" maxlength="40">` + [['pnb', 'Séries', e.nb, 1, 1], ['pmin', 'Reps minimum', e.min, 1, 1], ['pmax', 'Reps maximum', e.max, 1, 1], ['ppas', 'Kilos ajoutés quand tu progresses', e.pas, .5, .5]].map(([id, t, v, p, m]) => `<div class="rang"><span>${t}</span>${pas(id, v, p, m)}</div>`).join('') +
   (e.type === 'duo' ? '' : `<p class="doux" style="margin:10px 0 6px">Technique</p><div class="puces" id="ptech">${[['', 'Classique'], ['bo', 'Back-off à la fin'], ['rp', 'Rest-pause + back-off']].map(([v, t]) => `<button data-a="ptech" data-v="${v}" class="${technique(e) === v ? 'on' : ''}" aria-pressed="${technique(e) === v}">${t}</button>`).join('')}</div>`) + `<div id="precup">${rangsRecup(e)}</div>` +
   (e.type !== 'duo' ? `<div class="rang"${e.type === 'rp' ? ' style="display:none"' : ''}><span>Un côté à la fois</span><button class="inter" id="puni" data-a="bascule" aria-pressed="${e.type === 'uni'}" aria-label="Un côté à la fois"></button></div>` : '') + `<p class="doux" style="margin:10px 0 6px">Muscles. Le premier touché est le principal.</p><div class="puces" id="pmus">${pucesMuscles()}</div><button class="principal" data-a="pok">Enregistrer</button>` + choix('premplacer', 'Remplacer par un autre exercice') + (i ? choix('pmonter', 'Remonter dans la séance') : '') + choix('psup', 'Retirer du programme', '', 'Ton historique reste')); }
 const pucesMuscles = () => MUSCLES.map(m => `<button data-a="pmuscle" data-v="${m}" class="${pe.muscles[0] === m ? 'on' : pe.muscles.includes(m) ? 'aide' : ''}" aria-pressed="${pe.muscles.includes(m)}">${NOM_MUSCLE[m]}</button>`).join('');
@@ -235,7 +244,7 @@ const G = {
   reps: v => bouger(+v), rir(v) { E().brouillon.rir = +v; garder(); jeu(); }, propre() { E().brouillon.propre = !E().brouillon.propre; garder(); jeu(); },
   part(v) { const b = E().brouillon; b.sel = X().type === 'uni' && b.sel === +v ? -1 : +v; garder(); jeu(); },
   kg: v => E().brouillon.parts.some(p => p.kg == null) ? demanderCharge() : changerKg(+v, true),
-  kgsaisie: () => { const b = E().brouillon, p = b.parts[Math.max(0, b.sel)]; if (p.kg == null) return demanderCharge(); feuille(`<h2>Charge</h2><div class="rang"><span>${esc(X().nom)}</span>${pas('kgv', p.kg, X().pas)}</div><button class="principal" data-a="kgok">C’est réglé</button>`); },
+  kgsaisie: () => { const b = E().brouillon, p = b.parts[Math.max(0, b.sel)]; if (p.kg == null) return demanderCharge(); feuille(`<h2>Charge</h2>${champKg('kgv', esc(X().nom), p.kg, X().pas)}${aideKg}<button class="principal" data-a="kgok">C’est réglé</button>`); },
   kgok() { const v = lire('kgv'); if (v == null) return; fermer(); changerKg(v); },
   pas(v, el) { const c = lire(v) ?? 0; $('#' + v).value = nb(Math.max(+el.dataset.min, c + +el.dataset.p)); },
   depart() { const e = X(), l = (e.type === 'duo' ? [0, 1] : [0]).map(k => lire('ch' + k)); if (l.some(v => v == null)) return; e.charges = l; E().brouillon = brouillon(db, E()); fermer(); garder(); jeu(); },
@@ -286,11 +295,12 @@ const G = {
   notemachine() { const k = cleNote(E(), X()); feuille(`<h2>Réglage de la machine</h2><p>${esc(X().nom)}, ${esc(salleNom(E().salle))}. Affiché à chaque série.</p><input class="champ" id="nmach" value="${esc(db.notes?.[k] || '')}" placeholder="Siège 4, dossier 2" maxlength="24"><button class="principal" data-a="notemok">Enregistrer</button>`); }, notemok() { (db.notes ??= {})[cleNote(E(), X())] = $('#nmach').value.trim(); garder(); fermer(); jeu(); }, chauffe: () => chauffe(),
   finirmenu: () => feuille(`<h2>Terminer la séance ?</h2><p>${E().exos.reduce((n, e) => n + e.series.length, 0) ? 'Ce que tu as noté est gardé dans ton historique.' : 'Rien n’est noté, elle sera juste annulée.'}</p><button class="principal" data-a="terminer">Terminer</button>` + choix('go', 'Reprendre la séance')),
   prenom: () => feuille(`<h2>Ton prénom</h2><input class="champ" id="pren" value="${esc(db.nom)}" maxlength="20"><button class="principal" data-a="prenomok">Enregistrer</button>`), prenomok() { db.nom = $('#pren').value.trim() || db.nom; garder(); publier(); fermer(); reglages(); },
-  pok() { const e = exosVue(pe.k)[pe.i], v = Object.fromEntries(['pnb', 'pmin', 'pmax', 'ppas'].map(i => [i, lire(i)])), rc = lireRecup(); if (!rc || Object.values(v).some(x => x == null)) return; const tech = $('#ptech .on')?.dataset.v; e.nom = $('#pnom').value.trim() || e.nom; if (/^x\d+$/.test(e.mvt)) e.mvt = slug(e.nom); Object.assign(e, { nb: Math.max(1, Math.round(v.pnb)), min: Math.round(v.pmin), max: Math.max(Math.round(v.pmin), Math.round(v.pmax)), ...rc, pas: v.ppas || 1, muscles: pe.muscles }); const u = $('#puni'); if (u) e.type = tech === 'rp' ? 'rp' : u.getAttribute('aria-pressed') === 'true' ? 'uni' : 'normal'; if (tech !== undefined) e.backoff = tech === 'bo'; garder(); fermer(); programme(pe.k); },
+  pok() { const e = exosVue(pe.k)[pe.i], v = Object.fromEntries(['pnb', 'pmin', 'pmax', 'ppas'].map(i => [i, lire(i)])), rc = lireRecup(); if (!rc || Object.values(v).some(x => x == null)) return; const tech = $('#ptech .on')?.dataset.v; e.nom = $('#pnom').value.trim() || e.nom; if (/^x\d+$/.test(e.mvt)) e.mvt = slug(e.nom); Object.assign(e, { nb: Math.max(1, Math.round(v.pnb)), min: Math.round(v.pmin), max: Math.max(Math.round(v.pmin), Math.round(v.pmax)), ...rc, pas: Math.min(SAUT, v.ppas) || 1, muscles: pe.muscles }); const u = $('#puni'); if (u) e.type = tech === 'rp' ? 'rp' : u.getAttribute('aria-pressed') === 'true' ? 'uni' : 'normal'; if (tech !== undefined) e.backoff = tech === 'bo'; garder(); fermer(); programme(pe.k); },
   pmonter() { const l = exosVue(pe.k);[l[pe.i - 1], l[pe.i]] = [l[pe.i], l[pe.i - 1]]; garder(); fermer(); programme(pe.k); }, psup() { exosVue(pe.k).splice(pe.i, 1); garder(); fermer(); programme(pe.k); },
-  importer: () => reel ? pasIci() : fichier.click(), importok() { localStorage.setItem(CLE + '-avant-import', JSON.stringify(db)); db = { ...baseNeuve(), ...importe, duo: migrerDuo(importe.duo || db.duo) }; garder(); publier(); fermer(); menu(); }, ...GD, ...GP, ...GE, ...GA, ...GF, ...GN, notesreglages() { notesDebut = false; GN.notes(); }, reglages: allumer('reglages', reglages), progres: allumer('progres', GP.progres), match: allumer('match', GD.match), exemple: v => { onglet = v === 'match' ? 'match' : 'progres'; GE.exemple(v); },
+  importer: () => reel ? pasIci() : fichier.click(), importok() { localStorage.setItem(CLE + '-avant-import', JSON.stringify(db)); db = { ...baseNeuve(), ...importe, duo: migrerDuo(importe.duo || db.duo) }; reparerSauts(db); garder(); publier(); fermer(); menu(); }, ...GD, ...GP, ...GE, ...GA, ...GF, ...GN, notesreglages() { notesDebut = false; GN.notes(); }, reglages: allumer('reglages', reglages), progres: allumer('progres', GP.progres), match: allumer('match', GD.match), exemple: v => { onglet = v === 'match' ? 'match' : 'progres'; GE.exemple(v); },
 };
 const garderDefil = f => { const y = $('.defile')?.scrollTop; f(); $('.defile').scrollTop = y; };
+document.addEventListener('focusin', e => { if (e.target.matches('.pas input')) setTimeout(() => e.target.select?.(), 0); });
 document.addEventListener('click', e => { reveilAudio(); const b = e.target.closest('[data-a]'); if (b) G[b.dataset.a](b.dataset.v, b); });
 function reprendre() { if (E().termine) return cloturer(); finiSonne = E().repos ? E().repos.fin < Date.now() : false; E().repos ? jeu() : preparer(); }
 let y0 = null; const pr = $('#prise');

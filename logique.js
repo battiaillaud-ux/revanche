@@ -22,6 +22,12 @@ function planning(db, t, n = 7) {
   while (sortie.length < n) { sortie.push({ jour: j, cle: C[p % L], pos: p % L }); p++; j = plusJours(j, 1); }
   return sortie;
 }
+// Une séance laissée ouverte 6 h est finie : ce qui est noté part dans l'historique, une séance vide disparaît.
+const dernierGeste = s => Math.max(s.debut, ...s.exos.flatMap(e => e.series.map(x => x.t || 0)));
+const oubliee = (s, t) => !!s && t - dernierGeste(s) > 6 * 36e5;
+const seanceNette = s => { const { i, repos, brouillon, termine, ...net } = s; net.fin = dernierGeste(s); net.exos = s.exos.map(({ propose, charges, monte, ...e }) => e); return net; };
+// Un saut de charge au-dessus de 10 kg est une charge tapée dans la mauvaise case : on revient à 5.
+const SAUT = 10; function reparerSauts(db) { for (const e of [...tousExos(db), ...(db.encours?.exos || [])]) if (!(e.pas > 0 && e.pas <= SAUT)) e.pas = 5; return db; }
 const enRetour = (db, t) => { const d = derniereSeance(db); return !!d && ecartJours(d.jour, jourDe(t)) > 7; };
 // Séries par gros muscle visé, pour prévenir quand deux séances se marchent dessus.
 const GROS = { pecs: 'Pecs déjà faits', dos: 'Dos déjà fait', epaules: 'Épaules déjà faites', quadriceps: 'Cuisses déjà faites', ischios: 'Cuisses déjà faites' };
