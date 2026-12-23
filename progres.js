@@ -34,7 +34,7 @@ function progresPage() {
   teinte(cleTeinte()); const avec = db.salles.filter(s => db.seances.some(q => q.salle === s.id)); if (!avec.some(s => s.id === salleP)) salleP = (avec.find(s => s.id === db.salle) || avec[0])?.id;
   const n = db.seances.length, t = salleP && tendance(db, salleP, depuisP()), C = salleP ? courbes(db, salleP).sort((a, b) => b.pts.length - a.pts.length || b.pts.at(-1).t - a.pts.at(-1).t) : [];
   const ind = indice(db).map(q => ({ t: q.t, v: q.v, a: `${nomDe(q.s)}, ${note(q.s)} sur 100` }));
-  const tr = travail(db, Date.now() - 7 * JOUR), oublies = MUSCLES.filter(m => !tr[m] && liste().some(k => db.programme[k].exos.some(e => e.muscles[0] === m))), f = effetForme(db);
+  const tr = travail(db, Date.now() - 7 * JOUR), oublies = MUSCLES.filter(m => !tr[m] && liste().some(k => exosA(db, k).some(e => e.muscles[0] === m))), f = effetForme(db);
   page('Progrès', (n ? `<h2 class="premier">Ta force</h2>${bourse(ind, depuisP())}${onglets('periode', PERIODES.map((p, i) => [p[0], i]), per)}<p class="doux petit">${n < 3 ? 'Encore tôt : la courbe devient fiable après 3 séances du même exercice.' : `Tous tes exercices réunis, chacun comparé à lui-même.${t && t.l[0].ev.p > 0 ? ` Le meilleur : ${esc(t.l[0].nom)}, ${pc(t.l[0].ev.p)}.` : ''}`}</p>` : '<p class="une">Tout commence ici.</p><p class="doux">Fais ta première séance, ta courbe démarre toute seule.</p>') + (t || reel ? '' : choix('exemple', 'Voir un exemple rempli', '', 'Pour comprendre à quoi ça ressemble après un an')) + tuileFilm() + `
     <h2>Ton corps, 7 derniers jours</h2><div class="corps"><canvas id="corps" role="img" aria-label="Muscles travaillés"></canvas>${legendeCorps(tr, oublies)}</div>
     <p class="doux petit">Touche un muscle dans la liste, ou fais tourner le corps.</p>` +
@@ -58,5 +58,5 @@ const GP = { progres: () => progresPage(), periode(v) { per = +v; garderDefil(pr
   // ---------- forme du jour
   forme(v) { const s = db.encours = nouvelleSeance(db, cle, Date.now()); if (plan[jour]?.cle === cle && plan[jour].pos != null) s.pos = plan[jour].pos; s.forme = v; if (v === 'cuit') alleger(s); auFermer = null; fermer(); ouvrirExo(suivant(s)); publier(); },
   dormir() { fermer(); G.decaler(); } };
-function demanderForme() { const ex = db.programme[cle].exos, court = structuredClone(ex); alleger({ exos: court }); const peut = jour === 0 && plan[0].cle === cle;
+function demanderForme() { const ex = exosA(db, cle), court = structuredClone(ex); alleger({ exos: court }); const peut = jour === 0 && plan[0].cle === cle;
   feuille('<h2>T’es comment ?</h2>' + choix('forme', 'En forme', 'feu', `Bien dormi. ${minutes(ex)} min`) + choix('forme', 'Normal', 'normal', `Séance complète, ${minutes(ex)} min`) + choix('forme', 'Cuit', 'cuit', `Moins de 6 h de sommeil ou grosse fatigue. Version allégée, ${minutes(court)} min, ton rang ne peut pas baisser`) + (peut ? choix('dormir', 'Décaler à demain', '', 'Tout le planning glisse d’un jour') : '')); }

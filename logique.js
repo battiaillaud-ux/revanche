@@ -6,6 +6,9 @@ const dateDe = j => { const [a, m, d] = j.split('-').map(Number); return new Dat
 const plusJours = (j, n) => { const d = dateDe(j); d.setDate(d.getDate() + n); return jourDe(d.getTime()); };
 const ecartJours = (a, b) => Math.round((dateDe(b) - dateDe(a)) / JOUR);
 
+// Une séance peut avoir sa version par salle (programme[k].salles[id de la salle]). Sinon, la version commune.
+const exosA = (db, k, salle = db.salle) => db.programme[k]?.salles?.[salle] ?? db.programme[k]?.exos;
+const tousExos = db => Object.values(db.programme).flatMap(p => [...Object.values(p.salles || {}).flat(), ...p.exos]);
 const derniereSeance = db => db.seances.reduce((m, s) => { const j = jourDe(s.debut); return !m || j > m.jour || (j === m.jour && s.debut > (m.t || 0)) ? { cle: s.cle, jour: j, t: s.debut, pos: s.pos, s } : m; }, db.avant);
 const cycleDe = db => { const c = (db.cycle || []).filter(k => k === 'repos' || db.programme[k]); return c.some(k => k !== 'repos') ? c : Object.keys(db.programme); };
 // Le planning glisse tout seul : une séance pas faite reste la prochaine, un repos passé est consommé.
@@ -24,8 +27,8 @@ const enRetour = (db, t) => { const d = derniereSeance(db); return !!d && ecartJ
 const GROS = { pecs: 'Pecs déjà faits', dos: 'Dos déjà fait', epaules: 'Épaules déjà faites', quadriceps: 'Cuisses déjà faites', ischios: 'Cuisses déjà faites' };
 const visees = exos => { const r = {}; for (const e of exos || []) { const m = e.muscles?.[0], n = e.series ? e.series.length : e.nb; if (m) r[m] = (r[m] || 0) + n; } return r; };
 function alerte(db, cle, t) {
-  const auj = jourDe(t), der = derniereSeance(db), ici = visees(db.programme[cle]?.exos);
-  if (der && ecartJours(der.jour, auj) <= 1) { const la = visees(der.s?.exos || db.programme[der.cle]?.exos), m = Object.keys(GROS).find(k => ici[k] >= 4 && la[k] >= 4); if (m) return `${GROS[m]} ${ecartJours(der.jour, auj) ? 'hier' : 'aujourd’hui'}. C’est toi qui vois.`; }
+  const auj = jourDe(t), der = derniereSeance(db), ici = visees(exosA(db, cle));
+  if (der && ecartJours(der.jour, auj) <= 1) { const la = visees(der.s?.exos || exosA(db, der.cle)), m = Object.keys(GROS).find(k => ici[k] >= 4 && la[k] >= 4); if (m) return `${GROS[m]} ${ecartJours(der.jour, auj) ? 'hier' : 'aujourd’hui'}. C’est toi qui vois.`; }
   return '';
 }
 
@@ -77,7 +80,7 @@ function marques(e, parts) {
 }
 function records(db, s) {
   const avant = {}; const poser = m => { const a = avant[m.cle] ??= { max: 0, reps: {} }; a.max = Math.max(a.max, m.kg); a.reps[m.kg] = Math.max(a.reps[m.kg] || 0, m.reps); };
-  const connus = Object.fromEntries([...Object.values(db.programme).flatMap(p => p.exos), ...s.exos].map(e => [e.id, e]));
+  const connus = Object.fromEntries([...tousExos(db), ...s.exos].map(e => [e.id, e]));
   for (const [id, l] of Object.entries(db.depart[s.salle] || {})) if (connus[id]) l.forEach(p => marques(connus[id], p).forEach(poser));
   for (const o of db.seances) if (o.salle === s.salle && o.debut < s.debut) for (const e of o.exos) for (const x of e.series) if (x.propre) marques(e, x.parts).forEach(poser);
   const r = {};
@@ -108,14 +111,14 @@ function raccourcir(exos, max) {
 }
 function nouvelleSeance(db, cle, t) {
   return { id: 's' + t, cle, nom: db.programme[cle].nom, teinte: db.programme[cle].teinte || cle, pos: cycleDe(db).indexOf(cle), salle: db.salle, debut: t, fin: null, retour: enRetour(db, t), allege: false, i: 0, repos: null, brouillon: null,
-    exos: db.programme[cle].exos.map(e => ({ ...structuredClone(e), passe: false, series: [] })) };
+    exos: exosA(db, cle).map(e => ({ ...structuredClone(e), passe: false, series: [] })) };
 }
 const exoFini = e => e.passe || e.series.length >= e.nb;
 const suivant = s => { for (let k = 0; k < s.exos.length; k++) { const i = (s.i + k) % s.exos.length; if (!exoFini(s.exos[i])) return i; } return -1; };
 // Dernière charge connue ailleurs, pour aider à choisir une charge de départ.
 function chargeAilleurs(db, e, salle) {
   const ok = [];
-  for (const [sa, l] of Object.entries(db.depart)) for (const p of Object.values(db.programme)) for (const o of p.exos) if (o.mvt === e.mvt && l[o.id]) ok.push({ salle: sa, kg: l[o.id][0].map(q => q.kg), t: 0 });
+  for (const [sa, l] of Object.entries(db.depart)) for (const o of tousExos(db)) if (o.mvt === e.mvt && l[o.id]) ok.push({ salle: sa, kg: l[o.id][0].map(q => q.kg), t: 0 });
   for (const s of db.seances) for (const o of s.exos) if (o.mvt === e.mvt && o.series.length) ok.push({ salle: s.salle, kg: o.series[0].parts.map(q => q.kg), t: s.debut });
   return ok.sort((a, b) => (b.salle === salle) - (a.salle === salle) || b.t - a.t)[0] || null;
 }
@@ -165,7 +168,7 @@ function duelSemaine(a = [], b = [], finie) {
 const palmares = (sa, sb, w) => Object.keys(sa).filter(k => k < w && sb[k]).sort().map(k => ({ w: k, ...duelSemaine(sa[k], sb[k], true) }));
 // Progression par mouvement, dans une même salle, depuis le point de départ (force estimée, formule d'Epley).
 function progres(db) {
-  const f = m => m.kg * (1 + m.reps / 30), suivi = {}, connus = Object.fromEntries([...Object.values(db.programme).flatMap(p => p.exos), ...db.seances.flatMap(s => s.exos)].map(e => [e.id, e]));
+  const f = m => m.kg * (1 + m.reps / 30), suivi = {}, connus = Object.fromEntries([...tousExos(db), ...db.seances.flatMap(s => s.exos)].map(e => [e.id, e]));
   const poser = (salle, l, vrai) => { const top = {}; l.forEach(m => { if (m.kg > 0 && (!top[m.cle] || f(m) > f(top[m.cle]))) top[m.cle] = m; }); for (const m of Object.values(top)) { const k = m.cle + '|' + salle; (suivi[k] ??= { cle: m.cle, nom: m.nom, l: [], vrais: 0 }).l.push(m); if (vrai) suivi[k].vrais++; } };
   for (const [salle, exos] of Object.entries(db.depart)) poser(salle, Object.entries(exos).flatMap(([id, l]) => connus[id] ? l.flatMap(p => marques(connus[id], p)) : []), false);
   for (const s of [...db.seances].sort((a, b) => a.debut - b.debut)) poser(s.salle, s.exos.flatMap(e => e.series.filter(x => x.propre).flatMap(x => marques(e, x.parts))), true);
@@ -184,7 +187,7 @@ function effetForme(db) { const g = k => db.seances.filter(s => s.forme === k).m
 // ---------- progression : seules les séries propres, chaque salle à part
 const force = m => m.kg * (1 + m.reps / 30);
 function courbes(db, salle) {
-  const r = {}, connus = Object.fromEntries([...Object.values(db.programme).flatMap(p => p.exos), ...db.seances.flatMap(s => s.exos)].map(e => [e.id, e]));
+  const r = {}, connus = Object.fromEntries([...tousExos(db), ...db.seances.flatMap(s => s.exos)].map(e => [e.id, e]));
   const meilleures = l => { const top = {}; for (const m of l) if (m.kg > 0 && m.reps > 0 && (!top[m.cle] || force(m) > force(top[m.cle]))) top[m.cle] = m; return Object.values(top); };
   for (const s of [...db.seances].filter(s => s.salle === salle).sort((a, b) => a.debut - b.debut)) for (const m of meilleures(s.exos.flatMap(e => e.series.filter(x => x.propre).flatMap(x => marques(e, x.parts))))) { const v = r[m.cle] ??= { cle: m.cle, nom: m.nom, pts: [], depart: null }; v.nom = m.nom; v.pts.push({ t: s.debut, f: force(m), kg: m.kg, reps: m.reps }); }
   for (const m of meilleures(Object.entries(db.depart[salle] || {}).flatMap(([id, l]) => connus[id] ? l.flatMap(p => marques(connus[id], p)) : []))) if (r[m.cle]) r[m.cle].depart = { f: force(m), kg: m.kg, reps: m.reps };
