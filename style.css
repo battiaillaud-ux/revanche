@@ -132,3 +132,12 @@ body[data-phase=film] #film{display:flex}#film{z-index:3;user-select:none;-webki
 .plie{white-space:normal;text-wrap:balance}
 /* coller mes notes */
 .zone{height:min(44vh,380px);border-radius:22px;padding:16px 18px;font-size:17px;line-height:1.45;resize:none;margin:6px 0 14px;display:block;color:#fff;border:0;font-family:inherit}.large{width:100%;min-height:48px}.titreseance{display:flex;align-items:center;width:100%;min-height:52px;margin-top:22px;text-align:left;font:400 27px/1.1 "AvenirNextCondensed-Bold","Avenir Next Condensed",sans-serif;font-synthesis:none}.titreseance small{margin-left:auto;font:500 15px "AvenirNext-Medium","Avenir Next",sans-serif;opacity:.65}.flou{color:#ffab73}.valider{position:sticky;bottom:0;margin:0 -22px;padding:34px 22px 12px;background:linear-gradient(transparent,#0e0a18 38%);pointer-events:none}.valider button{pointer-events:auto}.valider::after{content:'';position:absolute;left:0;right:0;top:100%;height:120px;background:#0e0a18}.valider .principal{width:100%}.court{width:110px;text-align:center;height:48px}
+
+/* amis */
+.ami{justify-content:flex-start;gap:14px;min-height:68px}.ami>span:nth-child(2){flex:1;min-width:0}.ami small{overflow:hidden;text-overflow:ellipsis}
+.av{position:relative;width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c);color:#17121f;text-shadow:none;font:400 24px/1 "AvenirNextCondensed-Bold","Avenir Next Condensed",sans-serif;font-synthesis:none}.av.vide{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+.av i{display:none;position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2.5px solid var(--nuit);box-sizing:content-box}.av .la{display:block;background:#8fb4ff}.av .live{display:block;padding:0;margin:0;background:#ff6b5e;animation:none}
+.pile{display:flex;flex:none}.pile .av+.av{margin-left:-13px;box-shadow:0 0 0 2.5px var(--nuit)}.pile .av i{display:none}
+.manch{flex:none;text-align:right}.manch b{display:block;font:400 25px/1.05 "AvenirNextCondensed-Bold","Avenir Next Condensed",sans-serif;font-synthesis:none;white-space:nowrap}
+.etat{display:flex;align-items:center;gap:14px;margin:2px 0 14px}#duo header{justify-content:flex-start;gap:4px}#duo header h1{padding-bottom:2px}
+#page .cal i{background-color:rgba(255,255,255,.09)}

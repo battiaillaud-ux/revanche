@@ -21,10 +21,10 @@ function inventer(nom, graine, jours, gain, assiduite) {
   return b;
 }
 function ouvrirExemple(ou) {
-  if (!reel) { const vraies = db, moi = inventer('Sacha', 4242, 540, .5, .74), lui = inventer('Léo', 777, 330, .62, .7);
-    lui.encours = null; reel = vraies; db = lui; const c = JSON.parse(JSON.stringify(carte())), det = JSON.parse(c.detail); det.live = { nom: 'Dos-triceps', teinte: 'dos', faits: 3, total: 7, exo: 'Tirage horizontal', t: Date.now() }; c.detail = JSON.stringify(det); const ami = lireCarte('jexemple1', c);
-    db = moi; db.duo = { code: 'EXEMPLEEXEMP', id: 'jexemple0', amis: [ami], vu: Date.now(), t: Date.now(), enjeu: { txt: 'Paie le kebab', t: Date.now() }, signes: [{ de: 'jexemple1', quoi: 'revanche', nom: 'Jambes', t: Date.now() - 36e5 }] }; document.body.classList.add('exemple'); salleP = null; per = 2; etat = ''; }
-  fermer(); menu(); ou === 'match' ? ecranDuo() : progresPage();
+  if (!reel) { const vraies = db, moi = inventer('Sacha', 4242, 540, .5, .74), lui = inventer('Léo', 777, 330, .62, .7), ines = inventer('Inès', 1313, 200, .55, .8), tom = inventer('Tom', 99, 120, .4, .55), fausse = (d, id, t) => { db = d; d.encours = null; return { ...lireCarte(id, carte()), t }; };
+    lui.encours = null; reel = vraies; db = lui; const c = JSON.parse(JSON.stringify(carte())), det = JSON.parse(c.detail); det.live = { nom: 'Dos-triceps', teinte: 'dos', faits: 3, total: 7, exo: 'Tirage horizontal', t: Date.now() }; c.detail = JSON.stringify(det); const ami = lireCarte('jexemple1', c), a2 = fausse(ines, 'jexemple2', Date.now()), a3 = fausse(tom, 'jexemple3', Date.now() - 5 * 36e5);
+    db = moi; db.duo = { id: 'jexemple0', rival: 'jexemple1', liens: [{ code: 'EXEMPLEA', type: 'ami', ids: ['jexemple1'], enjeu: { txt: 'Paie le kebab', t: Date.now() } }, { code: 'EXEMPLEB', type: 'ami', ids: ['jexemple2'] }, { code: 'EXEMPLEG', type: 'grp', nom: 'Les lève-tôt', ids: ['jexemple1', 'jexemple2', 'jexemple3'], enjeu: { txt: 'Paie le shaker', t: Date.now() } }], amis: [ami, a2, a3], vu: Date.now(), t: Date.now(), signes: [{ de: 'jexemple1', quoi: 'revanche', nom: 'Jambes', t: Date.now() - 36e5 }] }; document.body.classList.add('exemple'); salleP = null; per = 2; etat = ''; }
+  fermer(); menu(); ou === 'match' ? GD.match() : progresPage();
 }
 function quitterExemple() { if (reel) { db = reel; reel = null; document.body.classList.remove('exemple'); salleP = null; per = 0; } fermer(); menu(); if (!db.nom) bienvenue(); }
 const GE = { exemple: v => ouvrirExemple(v), quitterexemple: () => quitterExemple() };

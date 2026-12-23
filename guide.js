@@ -1,6 +1,6 @@
 // Les explications : montrées une seule fois, au bon moment, sur le vrai bouton.
 const ETAPES = {
-  menu: [['#go', 'Ta séance du jour est déjà choisie. Touche ici pour commencer.'], ['.liste', 'Envie d’une autre ? Choisis-la dans la liste.'], ['#barre', 'Le reste est toujours là, en bas : le match, tes progrès, tes réglages.']],
+  menu: [['#go', 'Ta séance du jour est déjà choisie. Touche ici pour commencer.'], ['.liste', 'Envie d’une autre ? Choisis-la dans la liste.'], ['#barre', 'Le reste est toujours là, en bas : tes amis, tes progrès, tes réglages.']],
   serie: [['.pm', 'Combien de reps tu as faites ? Plus, moins, ou glisse ton doigt sur le soleil.'], ['.rir', 'Combien tu aurais encore pu en faire. 0 : tu étais au bout.'], ['#action', 'Valide. C’est noté, et ton repos démarre tout seul.']],
   repos: [['.titre', 'Machine prise, échauffement, réglage du siège : touche le nom de l’exercice.'], ['.duo', 'Trompé de chiffre ? Corrige ici.']],
   progres: [['#ecranCours', 'Glisse ton doigt sur la courbe : tu vois où tu en étais, jour par jour.']],
