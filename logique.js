@@ -31,6 +31,15 @@ function alerte(db, cle, t) {
 
 const etiquettes = (e, i) => e.type === 'uni' ? ['Gauche', 'Droite'] : e.type === 'duo' ? e.noms : e.type === 'rp' && i === 0 ? ['Série', 'Mini 1', 'Mini 2'] : [''];
 const fourchette = (e, i) => e.type === 'rp' && i > 0 ? [10, 10] : [e.min, e.max];
+// Back-off : les séries après le rest-pause, ou la dernière série si l'exercice le demande.
+const estBackoff = (e, i) => i > 0 && (e.type === 'rp' || (!!e.backoff && i === e.nb - 1));
+const PAUSE = 15, pauseDe = e => e.pause ?? PAUSE, reposBo = e => e.reposBo ?? e.repos, aBackoff = e => e.nb > 1 && (e.type === 'rp' || !!e.backoff);
+const reposApres = e => estBackoff(e, e.series.length) && e.series.length < e.nb ? reposBo(e) : e.repos;
+// Change le jour d'une séance en gardant son heure. Jamais dans le futur.
+function deplacerSeance(s, jour, t) {
+  const d = new Date(s.debut); d.setDate(d.getDate() + ecartJours(jourDe(s.debut), jour)); let dt = d.getTime() - s.debut; dt -= Math.max(0, (s.fin || s.debut) + dt - t);
+  s.debut += dt; if (s.fin) s.fin += dt; for (const e of s.exos) for (const x of e.series) if (x.t) x.t += dt;
+}
 const seancesDe = (db, id, salle) => db.seances.filter(s => s.salle === salle && s.exos.some(e => e.id === id && e.series.length)).sort((a, b) => b.debut - a.debut);
 
 // Score à battre : la même série, dans la même salle, la dernière fois qu'elle était propre.
@@ -115,7 +124,8 @@ function brouillon(db, s) {
   const parts = noms.map((_, k) => {
     const pp = prec?.parts[k], pc = prec?.cible?.[k];
     let kg = pp && (!c || !pc || pp.kg !== pc.kg) ? pp.kg : c ? c[k].kg : e.charges?.[k] ?? e.charges?.[0] ?? null;
-    if (c && e.monte && !pp) kg = c[k].kg + e.pas;
+    if (estBackoff(e, i)) kg = c ? c[k].kg : Math.max(e.pas, Math.round((e.series[0].parts[k] ?? e.series[0].parts[0]).kg * .8 / e.pas) * e.pas);   // première fois : 20 % de moins
+    if (c && e.monte && (!pp || estBackoff(e, i))) kg = c[k].kg + e.pas;
     const reps = c && c[k].reps != null && c[k].kg === kg ? c[k].reps : pp ? pp.reps : e.type === 'rp' && i === 0 && k ? 2 : min;
     return { kg, reps };
   });
