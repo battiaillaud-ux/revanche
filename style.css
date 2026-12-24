@@ -148,3 +148,41 @@ body[data-phase=film] #film{display:flex}#film{z-index:3;user-select:none;-webki
 #raccourcis{display:flex;justify-content:space-between;gap:16px;font-size:15px}#raccourcis button{min-height:44px;opacity:.85;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:4px;flex:none}#raccourcis button:first-child:not(:last-child){flex:0 1 auto;min-width:0;text-align:left}#raccourcis button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:3px}
 .nommois{display:flex;align-items:center;justify-content:space-between;margin:6px -12px 2px}.nommois h2{margin:0}.nommois button{width:48px;height:48px;display:grid;place-items:center}.nommois button:disabled{opacity:.25}
 .mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 0;justify-items:center}.mois small{opacity:.65;font-size:13px;padding-bottom:4px}.mois button{position:relative;width:min(44px,100%);aspect-ratio:1;border-radius:50%;font-size:16px}.mois button:disabled{opacity:.6}.mois .prevu{box-shadow:inset 0 0 0 1.5px var(--c)}.mois .fait{background:var(--c);color:#17121f;text-shadow:none;font-weight:600}.mois .auj{outline:2px solid #fff;outline-offset:1px;opacity:1!important}.mois b{position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;border-radius:9px;background:#fff;font-size:12px;line-height:18px;font-weight:600}
+/* v14 : verre, cartes et chevrons */
+#menu::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(rgba(8,4,20,.34),transparent 24%,transparent 46%,rgba(8,4,20,.42) 78%,rgba(8,4,20,.6))}#menu{isolation:isolate}
+#salle{display:flex;align-items:center;gap:7px;max-width:46%;white-space:nowrap}#salle::after{content:"";width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.8}
+.jours button{opacity:.82}.jours .on{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.24);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.jours i{width:7px;height:7px}
+#raccourcis{gap:8px;margin-top:8px}#raccourcis button,#raccourcis button:first-child:not(:last-child){display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;opacity:1;text-decoration:none;background:rgba(30,14,48,.58);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:transform .1s}#raccourcis button:active,.info .discret:active,.duo .discret:active{transform:scale(.95)}#raccourcis button span{padding:0;min-width:0}#raccourcis i{width:9px;height:9px;border-radius:50%;flex:none}#raccourcis svg{flex:none}
+.liste button{opacity:.74;text-shadow:0 1px 3px rgba(10,4,24,.5),0 2px 18px rgba(10,4,24,.6)}.info{text-shadow:0 1px 4px rgba(10,4,24,.7)}.info .doux{opacity:.85}
+.info .discret{align-self:center;margin:0;padding:0 16px;min-height:44px;border-radius:22px;text-decoration:none;opacity:1;font-size:15px;background:rgba(18,9,34,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.principal{background:linear-gradient(#fff,#f3ecf5);box-shadow:0 8px 26px rgba(10,4,24,.32)}
+/* pages : le ciel de la séance en haut, des cartes dessous */
+#page,#duo{background:radial-gradient(130% 300px at 84% -90px,color-mix(in srgb,var(--s0) 62%,transparent),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--c1) 72%,var(--nuit)) 0,var(--nuit) 420px)}
+.defile .ligne,#feuille .ligne{border-top:0;padding:10px 16px;background:rgba(255,255,255,.075);position:relative;min-height:62px}
+.defile .ligne+.ligne::before,#feuille .ligne+.ligne::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:rgba(255,255,255,.1)}
+.defile :not(.ligne)+.ligne,.defile .ligne:first-child,#feuille :not(.ligne)+.ligne,#feuille .ligne:first-child{border-top-left-radius:20px;border-top-right-radius:20px;margin-top:8px}
+.defile .ligne:not(:has(+.ligne)),#feuille .ligne:not(:has(+.ligne)){border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+.defile .ligne:has(+.puces){border-bottom-left-radius:0;border-bottom-right-radius:0}.ligne+.puces{background:rgba(255,255,255,.075);border-radius:0 0 20px 20px;padding:2px 14px 14px;margin-bottom:10px}
+#feuille .ligne:has(+.puces){border-bottom-left-radius:0;border-bottom-right-radius:0}
+button.ligne{transition:background .12s}.defile button.ligne:active,#feuille button.ligne:active{background:rgba(255,255,255,.17)}
+.defile button.ligne::after{content:"";width:8px;height:8px;flex:none;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.4;margin:0 2px}
+.defile .ligne>span:first-child{flex:1;min-width:0}.defile .ami>span:first-child{flex:none}
+.defile .ligne[data-a^=nouv],.defile .ligne[data-a=jourajouter],.defile .ligne[data-a=exolibre]{color:var(--p)}.defile .ligne[data-a^=nouv]::after,.defile .ligne[data-a=jourajouter]::after,.defile .ligne[data-a^=sup]::after{display:none}
+.ligne[data-a^=sup],.ligne[data-a=esup],.ligne[data-a=psup]{color:#ff9a8f}
+#feuille .ligne[style*="border:0"]{background:none;min-height:52px;margin-top:2px}#feuille .ligne[style*="border:0"]::before{display:none}
+.defile>.rang{background:rgba(255,255,255,.075);padding:4px 16px;min-height:60px}.defile :not(.rang)+.rang{border-radius:20px 20px 0 0;margin-top:10px}.defile>.rang:not(:has(+.rang)){border-radius:0 0 20px 20px}.defile :not(.rang)+.rang:not(:has(+.rang)){border-radius:20px}
+.defile h2,.panneau h2{margin-top:28px}.defile h2.premier{margin-top:8px}.nommois h2{margin:0!important}
+#feuille{background:color-mix(in srgb,var(--nuit) 78%,transparent);border-radius:28px 28px 0 0;padding-top:28px}#feuille::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.3)}
+/* séance et récup */
+.kg{margin:-4px -4px 0 0;border-radius:24px;background:rgba(18,9,34,.36);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}.kg button{opacity:1}
+.pm>button{background:rgba(255,255,255,.17);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.bas>.serie{margin-bottom:12px}.bas>.serie>.rang{background:rgba(18,9,34,.42);padding:0 8px 0 16px}.bas>.serie>.pm+.rang{border-radius:20px 20px 0 0}.bas>.serie>.rang:last-child{border-radius:0 0 20px 20px;padding-right:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.duo{gap:8px;margin-bottom:12px}.duo .discret{flex:1;border-radius:24px;opacity:1;background:rgba(18,9,34,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}.duo [hidden]{display:none}
+.traits i{height:5px;border-radius:3px}
+#fin ul{border-radius:20px;background:rgba(18,9,34,.46);padding:4px 16px}#fin li:first-child{border-top:0}
+#barre{background:rgba(18,9,34,.62)}
+#msg .doux{opacity:.95}#msg{text-shadow:0 1px 4px rgba(10,4,24,.6),0 0 18px rgba(10,4,24,.45)}
+.defile .ligne>.doux:first-child{flex:none}.defile .ligne[data-a=amnouveau],.defile .ligne[data-a=grpnouveau]{color:var(--p)}.defile .ligne[data-a=amnouveau]::after,.defile .ligne[data-a=grpnouveau]::after{display:none}
+#feuille .rang{min-height:58px}
+@media(max-height:700px){.defile .ligne{min-height:56px}#raccourcis{margin-top:4px;font-size:14px}#raccourcis button,#raccourcis button:first-child:not(:last-child){min-height:44px;padding:0 12px}}
+.defile{overflow-x:hidden}

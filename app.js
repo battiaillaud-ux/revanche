@@ -23,7 +23,7 @@ const choix = (a, t, v = '', sous = '') => `<button class="ligne" data-a="${a}" 
 const phase = p => { document.body.dataset.phase = p; const o = p === 'menu' ? 'finmenu' : p === 'duo' ? 'match' : onglet; $$('#barre button').forEach(b => { const on = b.dataset.a === o; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }); };
 let onglet = 'progres';   // l'onglet allumé quand on est dans une page
 const allumer = (o, f) => (...a) => { onglet = o; f(...a); };
-const teinte = k => { k = couleur(k); const r = document.documentElement.style; r.setProperty('--p', CIEL[k].p); r.setProperty('--nuit', CIEL[k].c[0]); };
+const teinte = k => { k = couleur(k); const r = document.documentElement.style; r.setProperty('--p', CIEL[k].p); r.setProperty('--nuit', CIEL[k].c[0]); r.setProperty('--c1', CIEL[k].c[1]); r.setProperty('--c2', CIEL[k].c[2]); r.setProperty('--s0', CIEL[k].s[0]); };
 // ---------- menu
 let plan, jour = 0, cle;
 function rangerOubliee() {
