@@ -166,7 +166,7 @@ function viser(s, v = .2) { but = s; vite = calme ? 1 : v; vue ??= { ...structur
   tourne = true; lancerCiel(); }
 // Une seule boucle dessine le ciel : à fond quand le décor change, 30 images par seconde quand seule la mer bouge.
 // Si le téléphone n'arrive pas à suivre, le décor perd un peu de finesse plutôt que de saccader.
-let finesse = 1.5, lent = 0; const surveiller = dt => { if (dt > 250) return; lent = dt > 50 ? lent + 1 : Math.max(0, lent - 1); if (lent > 45 && finesse > 1) { finesse -= .25; lent = 0; } };
+let finesse = 1.5, lent = 0; const surveiller = dt => { if (dt > 250 || Decors.occupe()) return; lent = dt > 50 ? lent + 1 : Math.max(0, lent - 1); if (lent > 45 && finesse > 1) { finesse -= .25; lent = 0; } };
 const VIVANTS = ['menu', 'fin', 'duo', 'accueil', 'film'];
 const vivant = () => { const p = document.body.dataset.phase; return vue && !calme && !document.hidden && (p === 'repos' || VIVANTS.includes(p) && !document.body.classList.contains('ouvert')); };
 function lancerCiel() { if (!boucle) { boucle = true; avantT = performance.now() - 16.7; requestAnimationFrame(image); } }

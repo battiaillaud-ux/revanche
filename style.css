@@ -191,3 +191,8 @@ button.ligne{transition:background .12s}.defile button.ligne:active,#feuille but
 button.etat{text-align:left;width:100%}.etat small{display:block;opacity:.72;font-size:15px}.etat>span:last-child{font-size:19px}button.etat .av::after{content:"+";position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;background:#fff;color:#17121f;font:500 24px/28px "Avenir Next",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 3px var(--nuit)}
 #cadre{display:block;width:min(280px,72vw,34vh);height:auto;aspect-ratio:1;margin:4px auto 0;border-radius:50%;touch-action:none;cursor:grab;box-shadow:0 0 0 3px rgba(255,255,255,.8)}#zoom{display:block;width:min(280px,72vw);height:44px;margin:10px auto 0;accent-color:var(--p)}
 .photogrande{display:block;width:min(240px,64vw,40vh);aspect-ratio:1;border-radius:50%;margin:8px auto 18px;object-fit:cover}
+/* décor au choix */
+.essaie #voile{background:none}.vignette{width:46px;height:46px;border-radius:14px;object-fit:cover;flex:none}
+.vignettes{display:flex;gap:10px;margin:0 -22px;padding:10px 22px 4px;overflow:auto hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vignettes button{flex:none;width:74px;font-size:15px;line-height:1.7;opacity:.75}
+.vignettes img{display:block;width:74px;height:106px;border-radius:16px;object-fit:cover}.vignettes .on{opacity:1}.vignettes .on img{outline:3px solid #fff;outline-offset:-3px}
+#fin .legende,#fin .sous{text-shadow:0 1px 3px rgba(8,4,20,.75),0 0 16px rgba(8,4,20,.6)}

@@ -54,6 +54,6 @@ const MODELES = {
   vide: { nom: 'Je crée le mien', sous: 'Tu choisis tout, exercice par exercice.', cycle: ['s1', 'repos'], programme: () => ({ s1: { nom: 'Séance 1', teinte: 'pecs', exos: [] } }) },
 };
 function CYCLE0() { return ['pecs', 'dos', 'repos', 'epaules', 'jambes', 'repos']; }
-const baseNeuve = () => ({ v: 1, nom: '', salle: 'salle1', salles: [{ id: 'salle1', nom: 'Ma salle' }],
+const baseNeuve = () => ({ v: 1, nom: '', lieu: 'plage', salle: 'salle1', salles: [{ id: 'salle1', nom: 'Ma salle' }],
   programme: structuredClone(PROGRAMME), cycle: CYCLE0(), notes: {}, vus: {}, depart: {}, aConfirmer: {}, avant: null,
   son: true, pasAujourdhui: null, seances: [], encours: null, sauvegarde: { t: null, n: 0 }, duo: null });
